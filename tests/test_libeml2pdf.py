@@ -432,6 +432,17 @@ class TestEmailAndHeaderClasses(unittest.TestCase):
         self.assertIsNotNone(email_obj.html)
         self.assertIsInstance(email_obj.attachments, list)
 
+    def test_malformed_date_uses_missing_date_fallback(self):
+        for value in ('not a date', '31 Feb 2024 10:00:00 +0000'):
+            with self.subTest(value=value):
+                msg = MIMEMultipart()
+                msg['Date'] = value
+                msg['Subject'] = 'Archive'
+                header = libeml2pdf._Header(msg)
+                self.assertIsNone(header.date)
+                self.assertEqual(header.formatted_date, 'No date')
+                self.assertIn('Archive', header.html)
+
     def test_header_unicode_error_handling(self):
         """Test _Header handles UnicodeError in header decoding."""
         msg = EmailMessage()

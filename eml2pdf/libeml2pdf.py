@@ -128,11 +128,14 @@ class _Header:
             logger.error(f'{prefix}Failed to decode header field: {str(e)}')
 
         msg_date = msg.get('date', '')
-        self.date = (
-            email.utils.parsedate_to_datetime(msg.get('date', ''))
-            if msg_date
-            else None
-        )
+        try:
+            self.date = (
+                email.utils.parsedate_to_datetime(msg_date)
+                if msg_date
+                else None
+            )
+        except (ValueError, OverflowError):
+            self.date = None
         self.formatted_date = (
             self.date.strftime('%Y-%m-%d, %H:%M') if self.date else 'No date'
         )
