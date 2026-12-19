@@ -624,7 +624,8 @@ def _generate_attachment_list(attachments: list[_Attachment]) -> str:
         )
         for at in attachments:
             html += (
-                f'<tr><td>{at.name}</td><td>{size(at.size)}</td>'
+                f'<tr><td style="overflow-wrap: anywhere">{at.name}</td>'
+                f'<td>{size(at.size)}</td>'
                 f'<td>{at.md5sum}</td></tr>'
             )
         html += '</table>'

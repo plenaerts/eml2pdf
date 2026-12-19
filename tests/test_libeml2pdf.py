@@ -482,6 +482,22 @@ class TestGenerateAttachmentList(unittest.TestCase):
         self.assertIn('def456', result)
         self.assertIn('Attachments:', result)
 
+    def test_long_unbroken_filename_keeps_checksum_on_page(self):
+        name = 'a' * 180 + '.pdf'
+        checksum = '0123456789abcdef' * 2
+        attachment = libeml2pdf._Attachment(name, 1024, checksum)
+        table = libeml2pdf._generate_attachment_list([attachment])
+        (page,) = libeml2pdf.HTML(string=table).render().pages
+        text = [
+            box
+            for box in page._page_box.descendants()
+            if getattr(box, 'text', None)
+        ]
+        self.assertIn(name, ''.join(box.text for box in text))
+        self.assertIn(checksum, ''.join(box.text for box in text))
+        for box in text:
+            self.assertLessEqual(box.position_x + box.width, page.width)
+
     def test_empty_list(self):
         """Test empty list returns empty string."""
         result = libeml2pdf._generate_attachment_list([])
