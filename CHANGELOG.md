@@ -7,7 +7,6 @@
 - Handle emails with malformed Date headers - contributed by
   [trailwww-cell](https://github.com/trailwww-cell)
 
-
 ## v2.1.0 - 2026-06-17
 
 - Support in-memory EML to PDF conversion - contributed by
@@ -35,10 +34,10 @@
 
 - `eml2pdf` command line script now supports:
   1) converting all eml files in a directory to pdf using subcommand
-  `convert_dir` and
+`convert_dir` and
   2) converting a single eml file to a pdf file using subcommand
-  `convert_file`. Idea contributed by
-  [bastidest](https://github.com/bastidest).
+`convert_file`. Idea contributed by
+[bastidest](https://github.com/bastidest).
 - The API is cleaned up, functions starting with a _ are "internal".
   Feel free to use `eml2pdf.libeml2pdf:process_eml` and others 👍
 - Fix CTE 8bit with UTF-8 encoding - contributed by

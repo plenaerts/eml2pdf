@@ -130,8 +130,11 @@ Parts are skipped if:
 After walking all parts (libeml2pdf.py:231-232):
 
 ```python
-html_content = embed_imgs(html_content, cid_attachments) \
-    if html_content else markdown(plain_text_content)
+html_content = (
+    embed_imgs(html_content, cid_attachments)
+    if html_content
+    else markdown(plain_text_content)
+)
 ```
 
 **Logic**:
@@ -176,7 +179,7 @@ try:
     if re.search(unicode_escape_pattern, decoded):
         decoded = decoded.encode('utf-8').decode('unicode-escape')
 except Exception as e:
-    logger.debug(f"Unicode escape decoding skipped: {e}")
+    logger.debug(f'Unicode escape decoding skipped: {e}')
 ```
 
 **Purpose**: Some email clients encode Unicode characters as escape sequences (e.g., `\u00a0` for non-breaking space).
@@ -248,7 +251,7 @@ spreadsheet.xls   256 kB   f6e5d4c3b2a1...
 
 **1. Open and Parse** (libeml2pdf.py:352-353):
 ```python
-with open(eml_path, "r") as f:
+with open(eml_path, 'r') as f:
     msg = email.message_from_file(f)
 ```
 
@@ -294,17 +297,23 @@ if html_content:
 
 **6. Generate Output Path** (libeml2pdf.py:372-374):
 ```python
-output_path = get_output_base_path(email_header.date,
-                                   email_header.subject,
-                                   output_dir)
+output_path = get_output_base_path(
+    email_header.date, email_header.subject, output_dir
+)
 ```
 
 Format: `{date}-{subject}.pdf` (e.g., `2024-01-15-Meeting_Notes.pdf`)
 
 **7. Generate PDF** (libeml2pdf.py:375-376):
 ```python
-generate_pdf(html_content, output_path, eml_path,
-             debug_html=debug_html, page=page, unsafe=unsafe)
+generate_pdf(
+    html_content,
+    output_path,
+    eml_path,
+    debug_html=debug_html,
+    page=page,
+    unsafe=unsafe,
+)
 ```
 
 This is where HTML sanitization occurs (unless `--unsafe` is specified).
