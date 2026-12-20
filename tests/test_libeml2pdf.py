@@ -5,6 +5,7 @@ import shutil
 import tempfile
 import unittest
 from datetime import datetime
+from email import message_from_bytes
 from email.message import EmailMessage
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
@@ -441,6 +442,22 @@ class TestEmailAndHeaderClasses(unittest.TestCase):
                 header = libeml2pdf._Header(msg)
                 self.assertIsNone(header.date)
                 self.assertEqual(header.formatted_date, 'No date')
+                self.assertIn('Archive', header.html)
+
+    def test_date_header_with_raw_non_ascii_bytes(self):
+        for value, expected in (
+            (b'\xff', 'No date'),
+            (
+                b'Wed, 20 Dec 2023 11:00:00 +0900 (\xe6\x97\xa5)',
+                '2023-12-20, 11:00',
+            ),
+        ):
+            with self.subTest(value=value):
+                msg = message_from_bytes(
+                    b'Date: ' + value + b'\r\nSubject: Archive\r\n\r\nBody'
+                )
+                header = libeml2pdf._Header(msg)
+                self.assertEqual(header.formatted_date, expected)
                 self.assertIn('Archive', header.html)
 
     def test_header_unicode_error_handling(self):
