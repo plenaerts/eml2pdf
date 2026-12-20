@@ -46,6 +46,8 @@ class TestProcessEmlBytes(unittest.TestCase):
         """Clean up test environment."""
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
+    # Keep embedded font timestamps identical across both renders.
+    @patch.dict('os.environ', SOURCE_DATE_EPOCH='1700000000')
     def test_process_eml_basic(self):
         # First, process the eml as a file as usual.
         libeml2pdf.process_eml(self.test_eml, self.output_pdf)
