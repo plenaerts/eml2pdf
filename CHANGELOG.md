@@ -2,12 +2,11 @@
 
 ## Unreleased
 
-- Attachemnts with long names don't push md5sums off the pdf page; fixed #6 -
-  contributed by [trailwww-cell](https://github.com/trailwww-cell)
-- Handle emails with malformed Date headers - contributed by
-  [trailwww-cell](https://github.com/trailwww-cell)
-- Stabilize the file and bytes PDF comparison across second boundaries; ref PR
-  #20 - contributed by [trailwww-cell](https://github.com/trailwww-cell)
+[Contributed by [trailwww-cell](https://github.com/trailwww-cell)]
+- #18: Attachemnts with long names don't push md5sums off the pdf page; Fixes #6
+- #19: Handle emails with malformed Date headers
+- #20: Stabilize the file and bytes PDF comparison across second boundaries
+- #21: Stop retrying PDF output when the directory is missing or unwritable
 
 ## v2.1.0 - 2026-06-17
 
