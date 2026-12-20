@@ -1,5 +1,10 @@
 # Eml2pdf changelog
 
+## Unreleased
+
+- Attachemnts with long names don't push md5sums off the pdf page; fixed #6 -
+  contributed by [trailwww-cell](https://github.com/trailwww-cell)
+
 ## v2.1.0 - 2026-06-17
 
 - Support in-memory EML to PDF conversion - contributed by
