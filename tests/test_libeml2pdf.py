@@ -391,6 +391,21 @@ class TestGetExclusiveOutfile(unittest.TestCase):
         self.assertEqual(outfile.name, str(output_path))
         outfile.close()
 
+    def test_non_collision_errors_are_not_retried(self):
+        """Only a name collision can be resolved by trying another path."""
+        path = self.test_dir / 'test.pdf'
+        for errors in (
+            [FileNotFoundError()],
+            [FileExistsError(), PermissionError()],
+        ):
+            with (
+                self.subTest(errors=errors),
+                patch('builtins.open', side_effect=errors) as opener,
+            ):
+                with self.assertRaises(type(errors[-1])):
+                    libeml2pdf._get_exclusive_outfile(path)
+                self.assertEqual(opener.call_count, len(errors))
+
     def test_with_conflict(self):
         """File should be incremented when conflict exists."""
         existing = self.test_dir / 'test.pdf'

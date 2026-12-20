@@ -7,7 +7,6 @@ import email.utils
 import fnmatch
 import hashlib
 import logging
-import os
 import re
 import sys
 from dataclasses import dataclass
@@ -537,24 +536,16 @@ def _get_exclusive_outfile(outfile_path: Path) -> BufferedWriter:
         >>> _get_exclusive_outfile(Path("report.pdf"))
         <_io.BufferedWriter name='report_1.pdf'>
     """
-    try:
-        outfile = open(outfile_path, 'xb')  # noqa: SIM115
-    except OSError as e:
-        logger.debug(f'Could not open {outfile_path} exclusively. {e}')
-        outfile = open(os.devnull, 'wb')  # noqa: SIM115
-        outfile.close()  # We won't use devnull.
-
-    counter = 1
-    while outfile.name == os.devnull:
-        new_outfile_path = Path(outfile_path.parent) / Path(
-            f'{outfile_path.stem}_{counter}{outfile_path.suffix}'
-        )
+    candidate = outfile_path
+    counter = 0
+    while True:
         try:
-            outfile = open(new_outfile_path, 'xb')  # noqa: SIM115
-        except OSError as e:
-            logger.debug(f'Could not open {outfile_path} exclusively. {e}')
+            return open(candidate, 'xb')  # noqa: SIM115
+        except FileExistsError:
             counter += 1
-    return outfile
+            candidate = outfile_path.with_name(
+                f'{outfile_path.stem}_{counter}{outfile_path.suffix}'
+            )
 
 
 def _get_filepaths(input_dir: Path) -> list[Path]:
