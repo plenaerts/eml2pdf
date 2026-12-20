@@ -46,7 +46,11 @@ class TestProcessEmlBytes(unittest.TestCase):
         """Clean up test environment."""
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
-    # Keep embedded font timestamps identical across both renders.
+    # WeasyPrint's fontTools fallback embeds the current time in subset fonts.
+    # Crossing a timestamp boundary changes font checksums and PDF bytes even
+    # when the visible documents match. Fix the clock for both renders so this
+    # strict comparison tests the file and bytes APIs, not the wall clock.
+    # patch.dict restores the previous environment afterward.
     @patch.dict('os.environ', SOURCE_DATE_EPOCH='1700000000')
     def test_process_eml_basic(self):
         # First, process the eml as a file as usual.
