@@ -6,6 +6,8 @@
   contributed by [trailwww-cell](https://github.com/trailwww-cell)
 - Handle emails with malformed Date headers - contributed by
   [trailwww-cell](https://github.com/trailwww-cell)
+- Stabilize the file and bytes PDF comparison across second boundaries; ref PR
+  #20 - contributed by [trailwww-cell](https://github.com/trailwww-cell)
 
 ## v2.1.0 - 2026-06-17
 
