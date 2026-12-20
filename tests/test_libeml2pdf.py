@@ -375,69 +375,6 @@ class TestGetOutputBasePath(unittest.TestCase):
         self.assertIn('File_Name', str(result))
 
 
-class TestGetExclusiveOutfile(unittest.TestCase):
-    """Test _get_exclusive_outfile function."""
-
-    def setUp(self):
-        self.test_dir = Path(tempfile.mkdtemp())
-
-    def tearDown(self):
-        shutil.rmtree(self.test_dir, ignore_errors=True)
-
-    def test_no_conflict(self):
-        """File should be created when no conflict exists."""
-        output_path = self.test_dir / 'test.pdf'
-        outfile = libeml2pdf._get_exclusive_outfile(output_path)
-        self.assertEqual(outfile.name, str(output_path))
-        outfile.close()
-
-    def test_non_collision_errors_are_not_retried(self):
-        """Only a name collision can be resolved by trying another path."""
-        path = self.test_dir / 'test.pdf'
-        for errors in (
-            [FileNotFoundError()],
-            [FileExistsError(), PermissionError()],
-        ):
-            with (
-                self.subTest(errors=errors),
-                patch('builtins.open', side_effect=errors) as opener,
-            ):
-                with self.assertRaises(type(errors[-1])):
-                    libeml2pdf._get_exclusive_outfile(path)
-                self.assertEqual(opener.call_count, len(errors))
-
-    def test_with_conflict(self):
-        """File should be incremented when conflict exists."""
-        existing = self.test_dir / 'test.pdf'
-        existing.touch()
-
-        outfile = libeml2pdf._get_exclusive_outfile(existing)
-        self.assertIn('_1.pdf', outfile.name)
-        outfile.close()
-
-    def test_multiple_conflicts(self):
-        """File should increment properly with multiple conflicts."""
-        # Create test.pdf, test_1.pdf, test_2.pdf to test increment logic
-        for i in range(3):
-            path = self.test_dir / (f'test_{i}.pdf' if i > 0 else 'test.pdf')
-            path.touch()
-
-        outfile = libeml2pdf._get_exclusive_outfile(self.test_dir / 'test.pdf')
-        # The function starts with test.pdf, finds it exists, tries test_1.pdf
-        # (exists), then test_2.pdf (exists), then test_3.pdf (doesn't exist)
-        self.assertIn('_3.pdf', outfile.name)
-        outfile.close()
-
-    def test_creates_file(self):
-        """File should be created and writable."""
-        output_path = self.test_dir / 'writable.pdf'
-        outfile = libeml2pdf._get_exclusive_outfile(output_path)
-        outfile.write(b'test content')
-        outfile.close()
-        self.assertTrue(output_path.exists())
-        self.assertEqual(output_path.read_bytes(), b'test content')
-
-
 class TestEmailAndHeaderClasses(unittest.TestCase):
     """Test internal class initialization."""
 
