@@ -127,12 +127,16 @@ class _Header:
             prefix = f'[{logging_id}] ' if logging_id else ''
             logger.error(f'{prefix}Failed to decode header field: {str(e)}')
 
+        # Raw non-ASCII bytes can make the email parser return a Header.
         msg_date = msg.get('date', '')
-        self.date = (
-            email.utils.parsedate_to_datetime(msg.get('date', ''))
-            if msg_date
-            else None
-        )
+        try:
+            self.date = (
+                email.utils.parsedate_to_datetime(str(msg_date))
+                if msg_date
+                else None
+            )
+        except (ValueError, OverflowError):
+            self.date = None
         self.formatted_date = (
             self.date.strftime('%Y-%m-%d, %H:%M') if self.date else 'No date'
         )
