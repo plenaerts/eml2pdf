@@ -181,6 +181,18 @@ class TestHeaderToHtml(unittest.TestCase):
         result = libeml2pdf.header_to_html('=?utf-8?Q?Caf=C3=A9?=')
         self.assertEqual(result, 'Café')
 
+    def test_unknown_charset(self):
+        """Keep other encoded words and escape the fallback text."""
+        header = '=?iso-8859-1?Q?Caf=E9?= =?x-bad?Q?_=E6=97=A5=26=FF?='
+        self.assertEqual(
+            libeml2pdf.header_to_html(header), 'Café 日&amp;\ufffd'
+        )
+
+    def test_unknown_subject_charset_in_pdf(self):
+        """An unrecognized charset should not stop PDF generation."""
+        data = b'Subject: =?x-bad?Q?Report=26Notes?=\r\n\r\nExample'
+        self.assertTrue(libeml2pdf.process_eml_bytes(data).startswith(b'%PDF'))
+
     def test_header_with_quotes(self):
         """Headers with quotes should be escaped."""
         result = libeml2pdf.header_to_html('"Test Header"')
