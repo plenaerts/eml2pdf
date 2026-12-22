@@ -1006,6 +1006,10 @@ def header_to_html(header_str: str) -> str:
             # If a header is ascii encoded then head[1] is None
             # If head[1] is not None it should be a string with the encoding.
             enc = 'ascii' if head[1] is None else head[1]
-            headers_as_string += str(head[0], enc)
+            try:
+                headers_as_string += str(head[0], enc)
+            except LookupError:
+                # An unknown charset applies only to this encoded word.
+                headers_as_string += head[0].decode('utf-8', errors='replace')
     # eml headers can contain &, <, >
     return escape(headers_as_string)
