@@ -7,6 +7,7 @@
 - #19: Handle emails with malformed Date headers
 - #20: Stabilize the file and bytes PDF comparison across second boundaries
 - #21: Stop retrying PDF output when the directory is missing or unwritable
+- #22: Keep converting mail when a header names an unknown charset
 
 ## v2.1.0 - 2026-06-17
 
