@@ -119,9 +119,15 @@ class _Header:
         # Format email header
         # Decode headers if encoded
         try:
-            self.from_addr = header_to_html(msg.get('from', 'No sender'))
-            self.to_addr = header_to_html(msg.get('to', 'No recipient'))
-            self.subject = header_to_html(msg.get('subject', 'No subject'))
+            self.from_addr = header_to_html(
+                msg.get('from', 'No sender'), logging_id=logging_id
+            )
+            self.to_addr = header_to_html(
+                msg.get('to', 'No recipient'), logging_id=logging_id
+            )
+            self.subject = header_to_html(
+                msg.get('subject', 'No subject'), logging_id=logging_id
+            )
         except UnicodeError as e:
             prefix = f'[{logging_id}] ' if logging_id else ''
             logger.error(f'{prefix}Failed to decode header field: {str(e)}')
@@ -325,13 +331,16 @@ def _should_save_as_attachment(
 
 
 def _create_attachment(
-    filename: str | None, payload: bytes
+    filename: str | None,
+    payload: bytes,
+    logging_id: str | None = None,
 ) -> _Attachment | None:
     """Create an _Attachment object from filename and payload.
 
     Args:
         filename: The original filename (will be HTML-escaped)
         payload: The binary content of the attachment
+        logging_id (str | None): Optional identifier for logging context.
 
     Returns:
         _Attachment object with name, size, and MD5 hash,
@@ -339,7 +348,7 @@ def _create_attachment(
     """
     if not filename:
         return None
-    filename = header_to_html(filename)
+    filename = header_to_html(filename, logging_id=logging_id)
     filesize = sys.getsizeof(payload)
     _hash = hashlib.md5()
     _hash.update(payload)
@@ -436,7 +445,9 @@ def _walk_eml(
 
             # Save as attachment if appropriate
             if _should_save_as_attachment(content_disposition, is_image) and (
-                attachment := _create_attachment(filename, payload)
+                attachment := _create_attachment(
+                    filename, payload, logging_id=logging_id
+                )
             ):
                 attachments.append(attachment)
 
@@ -968,7 +979,7 @@ def generate_pdf(
         return None
 
 
-def header_to_html(header_str: str) -> str:
+def header_to_html(header_str: str, logging_id: str | None = None) -> str:
     """Decode and HTML-escape an email header field.
 
     Processes encoded email headers by decoding multi-part headers and
@@ -985,6 +996,7 @@ def header_to_html(header_str: str) -> str:
     Args:
         header_str (str): The raw email header string (may be RFC 2047
             encoded).
+        logging_id (str | None): Optional identifier for logging context.
 
     Returns:
         str: Decoded and HTML-escaped header string safe for inclusion in HTML.
@@ -1011,5 +1023,11 @@ def header_to_html(header_str: str) -> str:
             except LookupError:
                 # An unknown charset applies only to this encoded word.
                 headers_as_string += head[0].decode('utf-8', errors='replace')
+                logger.warning(
+                    f'Strict decode failed for {enc} while processing '
+                    f'logging_id {logging_id}. Using utf-8 with '
+                    "'replace' mode as fallback."
+                )
+
     # eml headers can contain &, <, >
     return escape(headers_as_string)
