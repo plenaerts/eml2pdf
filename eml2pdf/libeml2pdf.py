@@ -82,8 +82,8 @@ class _Header:
             fails.
         html (str): HTML table representation of the header fields.
         formatted_date (str): Human-readable date string in format
-            "YYYY-MM-DD, HH:MM". Defaults to "No date" if date header is
-            missing.
+            "YYYY-MM-DD, HH:MM". Defaults to "No date" if the date header is
+            missing or malformed.
         date (datetime.datetime | None): Parsed datetime object from the Date
             header. None if date header is missing or unparseable.
 
@@ -535,6 +535,11 @@ def _get_exclusive_outfile(outfile_path: Path) -> BufferedWriter:
     Returns:
         BufferedWriter: Opened file object in binary write mode, ready for
             WeasyPrint's HTML.write_pdf() method.
+
+    Raises:
+        OSError: If opening a candidate fails for any reason other than the
+            file already existing, such as a missing parent directory or
+            insufficient permissions.
 
     Note:
         1. File is opened in binary mode ('xb') for compatibility with
@@ -1000,6 +1005,11 @@ def header_to_html(header_str: str, logging_id: str | None = None) -> str:
 
     Returns:
         str: Decoded and HTML-escaped header string safe for inclusion in HTML.
+
+    Note:
+        If an encoded word names an unknown charset, a warning is logged and
+        that word is decoded as UTF-8 using replacement characters for invalid
+        bytes. Processing continues with the remaining header parts.
 
     Example:
         >>> header_to_html('=?utf-8?B?SGVsbG8gV29ybGQ=?=')

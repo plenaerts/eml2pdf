@@ -86,16 +86,18 @@ supported subcommands::
 `convert_dir` will convert all .eml files in an input directory and
 save converted PDF files in a specified output directory.
 
-The output filenames are formatted as:
-`YYYY-MM-DD_subject[-counter].pdf`, where:
+The output filenames are formatted as `YYYY-MM-DD-subject.pdf`, where:
 
-- The date prefix is taken from the email's sent date.
+- The date prefix is taken from the email's sent date. If the date is missing
+  or malformed, `nodate` is used instead.
 - The email subject is taken from the email headers.
-- Should there be any duplicate filenames, then a counter will be added.
-- The extension is changed to `.pdf`
+- If the filename already exists, `_1`, `_2`, and so on are added before the
+  extension.
+- The extension is changed to `.pdf`.
 
 For example, `some_file.eml` with subject "My Email" sent on March 15, 2024
-will become `2024-03-15_My_Email.pdf`.
+will become `2024-03-15-My_Email.pdf`. A message with a missing or malformed
+date and the same subject becomes `nodate-My_Email.pdf`.
 
 `convert_dir` has `-n`/`--number-of-procs`, as a specific option to set the
 number of parallel processes. eml2pdf guesses its default value from the
