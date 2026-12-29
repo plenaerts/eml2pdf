@@ -38,6 +38,7 @@ eml2pdf = "eml2pdf.eml2pdf:main"
 dev = [
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
+    "logassert>=8.8",
     "sphinx>=7.0.0",
     "sphinx-rtd-theme>=2.0.0",
     "myst-parser>=2.0.0",  # For Markdown support in Sphinx
@@ -58,6 +59,7 @@ docs = [
 test = [
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
+    "logassert>=8.8",
 ]
 
 [tool.setuptools]

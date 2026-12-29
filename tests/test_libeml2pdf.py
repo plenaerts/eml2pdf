@@ -12,6 +12,8 @@ from email.mime.multipart import MIMEMultipart
 from pathlib import Path
 from unittest.mock import patch
 
+import logassert
+
 from eml2pdf import libeml2pdf
 
 test_eml_path = Path('tests/test_data')
@@ -150,6 +152,15 @@ class TestSetLogLevels(unittest.TestCase):
 class TestHeaderToHtml(unittest.TestCase):
     """Test header_to_html function for RFC 2047 encoded headers."""
 
+    def setUp(self):
+        # Only setting up, not tearing down. If logassert gets in the way,
+        logging.getLogger('eml2pdf.libeml2pdf').setLevel(logging.DEBUG)
+        # remove all its handlers etc.
+        logassert.setup(self, 'eml2pdf.libeml2pdf')
+        # Set the loggers level to something we can expect or _set_log_levels()
+        # will be confused.
+        logging.getLogger('eml2pdf.libeml2pdf').setLevel(logging.DEBUG)
+
     def test_plain_ascii_header(self):
         """Plain ASCII headers should be escaped properly."""
         result = libeml2pdf.header_to_html('Test <test@example.com>')
@@ -184,14 +195,16 @@ class TestHeaderToHtml(unittest.TestCase):
     def test_unknown_charset(self):
         """Keep other encoded words and escape the fallback text."""
         header = '=?iso-8859-1?Q?Caf=E9?= =?x-bad?Q?_=E6=97=A5=26=FF?='
-        self.assertEqual(
-            libeml2pdf.header_to_html(header), 'Café 日&amp;\ufffd'
-        )
+        with self.assertLogs('eml2pdf.libeml2pdf', logging.WARNING):
+            self.assertEqual(
+                    libeml2pdf.header_to_html(header), 'Café 日&amp;\ufffd'
+                    )
 
     def test_unknown_subject_charset_in_pdf(self):
         """An unrecognized charset should not stop PDF generation."""
         data = b'Subject: =?x-bad?Q?Report=26Notes?=\r\n\r\nExample'
         self.assertTrue(libeml2pdf.process_eml_bytes(data).startswith(b'%PDF'))
+        self.assertLoggedWarning('Strict decode failed')
 
     def test_header_with_quotes(self):
         """Headers with quotes should be escaped."""
@@ -201,6 +214,10 @@ class TestHeaderToHtml(unittest.TestCase):
 
 class TestDecodeToStr(unittest.TestCase):
     """Test _decode_to_str function."""
+
+    def setUp(self):
+        logassert.setup(self, 'eml2pdf.libeml2pdf')
+        logging.getLogger('eml2pdf.libeml2pdf').setLevel(logging.DEBUG)
 
     def test_utf8_decoding(self):
         """UTF-8 bytes should decode correctly."""
@@ -216,6 +233,7 @@ class TestDecodeToStr(unittest.TestCase):
         """Invalid UTF-8 should fall back to replace mode."""
         result = libeml2pdf._decode_to_str(b'\xff\xfe', 'utf-8', '7bit')
         self.assertIn('�', result)
+        self.assertLoggedWarning('Strict decode failed')
 
     def test_unicode_escape_handling(self):
         """Unicode escape sequences in decoded bytes."""

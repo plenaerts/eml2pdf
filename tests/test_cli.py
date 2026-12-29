@@ -8,6 +8,28 @@ from unittest.mock import patch
 from eml2pdf.eml2pdf import get_args, main
 
 
+def test_verbose_quiet_warning_with_logassert(logs):
+    """Test the conflicting-flags warning with pytest and logassert."""
+    with (
+        patch(
+            'sys.argv',
+            [
+                'eml2pdf',
+                'convert_file',
+                'input.eml',
+                'output.pdf',
+                '--verbose',
+                '--quiet',
+            ],
+        ),
+        patch('eml2pdf.eml2pdf.libeml2pdf.process_eml') as mock_process,
+    ):
+        main()
+
+    assert 'Overriding --quiet with --verbose' in logs.warning
+    mock_process.assert_called_once()
+
+
 class TestGetArgs(unittest.TestCase):
     """Test command-line argument parsing."""
 
