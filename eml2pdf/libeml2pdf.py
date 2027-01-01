@@ -18,7 +18,7 @@ from typing import overload
 
 from hurry.filesize import size  # type: ignore
 from markdown import markdown
-from weasyprint import CSS, HTML
+from weasyprint import CSS, HTML, URLFetcher
 
 from . import security
 
@@ -928,7 +928,8 @@ def generate_pdf(
     Processing Steps:
         1. Sanitize HTML (unless unsafe=True)
         2. Optionally save HTML to disk for debugging
-        3. Parse HTML with WeasyPrint
+        3. Parse HTML with WeasyPrint, which may only load data: URIs
+            (unless unsafe=True)
         4. Apply page size and margins via CSS
         5. Get exclusive output file handle (prevents conflicts)
         6. Write PDF to file
@@ -940,8 +941,9 @@ def generate_pdf(
             debugging. Defaults to False.
         page (str, optional): Page size for PDF (e.g., 'a4', 'letter').
             Defaults to 'a4'.
-        unsafe (bool, optional): If True, bypasses HTML sanitization. Only use
-            when you completely trust the source. Defaults to False.
+        unsafe (bool, optional): If True, bypasses HTML sanitization and lets
+            WeasyPrint load remote and local resources. Only use when you
+            completely trust the source. Defaults to False.
         logging_id (str | None, optional): Identifier for logging context.
 
     Note:
@@ -963,7 +965,11 @@ def generate_pdf(
             html_file = outfile_path.parent / Path(outfile_path.name + '.html')
             with open(html_file, 'w', encoding='utf-8') as of:
                 of.write(html_content)
-        html = HTML(string=html_content)
+        # Embedded images are data: URIs, so nothing else has to be loaded.
+        url_fetcher = URLFetcher(
+            allowed_protocols=None if unsafe else {'data'}
+        )
+        html = HTML(string=html_content, url_fetcher=url_fetcher)
         css = CSS(string=f'@page {{ size: {page}; margin: 1cm }}')
 
         if outfile_path:

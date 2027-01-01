@@ -4,18 +4,34 @@ This stub file provides type information for the WeasyPrint classes
 and methods actually used in the eml2pdf package to enable type checking.
 """
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from io import IOBase
 from typing import Any
+
+class URLFetcher:
+    """WeasyPrint fetcher of external resources."""
+
+    def __init__(
+        self, *, allowed_protocols: Collection[str] | None = ...
+    ) -> None:
+        """Initialize the fetcher.
+
+        Args:
+            allowed_protocols: Protocols that may be used, None allows all.
+        """
+        ...
 
 class HTML:
     """WeasyPrint HTML document class."""
 
-    def __init__(self, string: str) -> None:
+    def __init__(
+        self, string: str, *, url_fetcher: URLFetcher | None = ...
+    ) -> None:
         """Initialize HTML from a string.
 
         Args:
             string: HTML content as a string.
+            url_fetcher: Fetcher for the resources used in the HTML.
         """
         ...
 
