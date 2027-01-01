@@ -1,14 +1,17 @@
 """Unit tests for public functions in libeml2pdf module."""
 
+import base64
 import logging
 import shutil
 import tempfile
+import threading
 import unittest
 from datetime import datetime
 from email import message_from_bytes
 from email.message import EmailMessage
 from email.mime.application import MIMEApplication
 from email.mime.multipart import MIMEMultipart
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
@@ -601,3 +604,70 @@ class TestGeneratePdfAdvanced(unittest.TestCase):
         html_path = self.test_dir / 'test.pdf.html'
         self.assertTrue(html_path.exists())
         self.assertIn('<html>', html_path.read_text())
+
+
+class TestGeneratePdfResources(unittest.TestCase):
+    """Test which resources generate_pdf loads while rendering."""
+
+    PNG = base64.b64decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQ'
+        'DwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
+    )
+
+    def setUp(self):
+        self.test_dir = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.test_dir, ignore_errors=True)
+
+        self.requested = requested = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                requested.append(self.path)
+                self.send_error(404)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(('127.0.0.1', 0), Handler)
+        self.addCleanup(server.server_close)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.shutdown)
+        self.host = f'127.0.0.1:{server.server_port}'
+
+    def test_remote_resources_are_not_requested(self):
+        """Remote resources that pass the sanitizer are not requested."""
+        for html in (
+            f'<img src="HTTP://{self.host}/">',
+            f'<body background="http://{self.host}/">Text</body>',
+            f'<style>@import "http://{self.host}/";</style>Text',
+            f'<style>p {{ background: url(http://{self.host}/) }}</style>'
+            '<p>Text</p>',
+            '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">'
+            f'<image href="http://{self.host}/" width="9" height="9"/></svg>',
+        ):
+            with self.subTest(html=html):
+                self.requested.clear()
+                self.assertTrue(libeml2pdf.generate_pdf(html_content=html))
+                self.assertEqual(self.requested, [])
+
+    def test_unsafe_requests_remote_resources(self):
+        """Remote resources are still requested with unsafe=True."""
+        html = f'<img src="http://{self.host}/image.png">'
+        libeml2pdf.generate_pdf(html_content=html, unsafe=True)
+        self.assertEqual(self.requested, ['/image.png'])
+
+    def test_only_embedded_images_are_rendered(self):
+        """Images from data URIs are rendered, local files are not."""
+        local_image = self.test_dir / 'image.png'
+        local_image.write_bytes(self.PNG)
+        data_uri = 'data:image/png;base64,' + base64.b64encode(
+            self.PNG
+        ).decode('ascii')
+
+        pdf = libeml2pdf.generate_pdf(html_content=f'<img src="{data_uri}">')
+        self.assertGreater(pdf.count(b'/Subtype /Image'), 0)
+
+        pdf = libeml2pdf.generate_pdf(
+            html_content=f'<img src="{local_image.as_uri()}">'
+        )
+        self.assertEqual(pdf.count(b'/Subtype /Image'), 0)

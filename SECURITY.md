@@ -74,6 +74,14 @@ Additional tags that can affect page behavior or load external resources:
 - `<meta>` - Meta tags that could redirect or refresh
 - `<link>` - Linked resources like stylesheets, icons, or prefetch hints
 
+## Resource Loading
+
+The sanitizer can't catch every way to reference a resource. That's why
+WeasyPrint is also only allowed to load `data:` URIs, which eml2pdf uses for
+images embedded in the mail. Any other URL, such as `http://`, `https://`,
+`ftp://` or `file://`, is not loaded, and the mail is rendered without that
+resource. Unsafe mode lifts this restriction.
+
 ## Usage
 
 ### Default (Secure) Mode

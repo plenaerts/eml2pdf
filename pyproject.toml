@@ -18,7 +18,7 @@ classifiers = [
     "Operating System :: OS Independent",
 ]
 dependencies = [
-    "weasyprint>=64.0",
+    "weasyprint>=68.1",
     "markdown~=3.7",
     "hurry.filesize~=0.9",
     "beautifulsoup4~=4.13"
